@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Auth\TwoFactor;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
@@ -57,13 +58,32 @@ class LoginController extends Controller
         return $this->passwordLogin($request);
     }
 
-    /** The login box accepts either an email address or a username. */
+    /** The login box accepts an email address, a username or a phone number (as the staff app does). */
     protected function credentials(Request $request)
     {
         $login = trim((string) $request->input($this->username()));
-        $field = str_contains($login, '@') ? 'email' : 'username';
+        if (str_contains($login, '@')) {
+            return ['email' => $login, 'password' => $request->input('password')];
+        }
+        if (! User::where('username', $login)->exists() && ($user = $this->userByPhone($login))) {
+            return ['id' => $user->id, 'password' => $request->input('password')];
+        }
 
-        return [$field => $login, 'password' => $request->input('password')];
+        return ['username' => $login, 'password' => $request->input('password')];
+    }
+
+    /** One staff member whose phone number ends with these digits; never guesses between two people. */
+    private function userByPhone(string $login): ?User
+    {
+        $digits = preg_replace('/\D+/', '', $login);
+        if (strlen($digits) < 9) {
+            return null;
+        }
+        $matches = User::whereNotNull('phone_number')
+            ->whereRaw("replace(replace(replace(replace(replace(phone_number, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') like ?", ['%' . substr($digits, -9)])
+            ->limit(2)->get();
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     protected function authenticated(Request $request, $user)

@@ -581,13 +581,13 @@
                                                 @endif
 
                                                 <div class="mb-4">
-                                                    <label for="email" class="form-label">Email or username <span class="text-danger">*</span></label>
+                                                    <label for="email" class="form-label">Email, username or phone <span class="text-danger">*</span></label>
                                                     <div class="position-relative">
                                                         <input type="text"
                                                                class="form-control apple-input @error('email') is-invalid @enderror"
                                                                id="email"
                                                                name="email"
-                                                               placeholder="Email address or username"
+                                                               placeholder="Email, username or phone number"
                                                                value="{{ old('email') }}"
                                                                required
                                                                autocomplete="username"
